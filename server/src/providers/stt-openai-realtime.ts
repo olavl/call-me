@@ -15,6 +15,7 @@ export class OpenAIRealtimeSTTProvider implements RealtimeSTTProvider {
   private apiKey: string | null = null;
   private model: string = 'gpt-4o-transcribe';
   private silenceDurationMs: number = 800;
+  private language: string | undefined = undefined;  // undefined = auto-detect
 
   initialize(config: STTConfig): void {
     if (!config.apiKey) {
@@ -23,12 +24,14 @@ export class OpenAIRealtimeSTTProvider implements RealtimeSTTProvider {
     this.apiKey = config.apiKey;
     this.model = config.model || 'gpt-4o-transcribe';
     this.silenceDurationMs = config.silenceDurationMs || 800;
-    console.error(`STT provider: OpenAI Realtime (${this.model}, silence: ${this.silenceDurationMs}ms)`);
+    this.language = config.language;  // undefined means auto-detect
+    const langInfo = this.language ? `, language: ${this.language}` : ', language: auto-detect';
+    console.error(`STT provider: OpenAI Realtime (${this.model}, silence: ${this.silenceDurationMs}ms${langInfo})`);
   }
 
   createSession(): RealtimeSTTSession {
     if (!this.apiKey) throw new Error('OpenAI Realtime STT not initialized');
-    return new OpenAIRealtimeSTTSession(this.apiKey, this.model, this.silenceDurationMs);
+    return new OpenAIRealtimeSTTSession(this.apiKey, this.model, this.silenceDurationMs, this.language);
   }
 }
 
@@ -37,6 +40,7 @@ class OpenAIRealtimeSTTSession implements RealtimeSTTSession {
   private apiKey: string;
   private model: string;
   private silenceDurationMs: number;
+  private language: string | undefined;
   private connected = false;
   private pendingTranscript = '';
   private onTranscriptCallback: ((transcript: string) => void) | null = null;
@@ -46,10 +50,11 @@ class OpenAIRealtimeSTTSession implements RealtimeSTTSession {
   private maxReconnectAttempts = 5;
   private reconnectDelayMs = 1000;
 
-  constructor(apiKey: string, model: string, silenceDurationMs: number) {
+  constructor(apiKey: string, model: string, silenceDurationMs: number, language?: string) {
     this.apiKey = apiKey;
     this.model = model;
     this.silenceDurationMs = silenceDurationMs;
+    this.language = language;
   }
 
   async connect(): Promise<void> {
@@ -75,13 +80,19 @@ class OpenAIRealtimeSTTSession implements RealtimeSTTSession {
         this.reconnectAttempts = 0;  // Reset on successful connection
 
         // Configure the transcription session
+        const transcriptionConfig: any = {
+          model: this.model,
+        };
+        // Only include language if specified (otherwise auto-detect)
+        if (this.language) {
+          transcriptionConfig.language = this.language;
+        }
+
         this.sendEvent({
           type: 'transcription_session.update',
           session: {
             input_audio_format: 'g711_ulaw',
-            input_audio_transcription: {
-              model: this.model,
-            },
+            input_audio_transcription: transcriptionConfig,
             turn_detection: {
               type: 'server_vad',
               threshold: 0.5,

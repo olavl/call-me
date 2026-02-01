@@ -28,30 +28,9 @@
         "CALLME_PORT": "${CALLME_PORT:-3333}",
         "CALLME_TRANSCRIPT_TIMEOUT_MS": "${CALLME_TRANSCRIPT_TIMEOUT_MS:-180000}",
         "CALLME_STT_SILENCE_DURATION_MS": "${CALLME_STT_SILENCE_DURATION_MS:-800}",
-        "CALLME_INBOUND_GREETING": "${CALLME_INBOUND_GREETING:-Hello, this is Claude. How can I help you?}"
+        "CALLME_STT_LANGUAGE": "${CALLME_STT_LANGUAGE:-}",
+        "CALLME_INBOUND_GREETING": "${CALLME_INBOUND_GREETING:-}"
       }
     }
   },
-  "hooks": {
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/inbound-call-hook.sh"
-          }
-        ]
-      }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/check-pending-call.sh"
-          }
-        ]
-      }
-    ]
-  }
 }

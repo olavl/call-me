@@ -66,9 +66,9 @@ export function loadServerConfig(publicUrl: string): ServerConfig {
   // Default 3 minutes for transcript timeout
   const transcriptTimeoutMs = parseInt(process.env.CALLME_TRANSCRIPT_TIMEOUT_MS || '180000', 10);
 
-  // Default greeting for inbound calls
+  // Default greeting for inbound calls (voicemail-style)
   const inboundGreeting = process.env.CALLME_INBOUND_GREETING ||
-    "Hello, this is Claude. How can I help you?";
+    "Hi, please leave your message. If you'd like a live conversation, just wait for me to respond.";
 
   return {
     publicUrl,
@@ -558,12 +558,6 @@ export class CallManager {
 
       // Notify Claude via MCP notification
       this.emitInboundCallNotification(callId, from, transcript);
-
-      // Play hold message while waiting for Claude to respond
-      const holdMessage = "One moment please, I'm connecting you to Claude.";
-      console.error(`[${callId}] Playing hold message...`);
-      const holdAudio = await this.generateTTSAudio(holdMessage);
-      await this.sendPreGeneratedAudio(state, holdAudio);
 
     } catch (error) {
       debugLog(`Inbound call ERROR: ${error instanceof Error ? error.message : error}`);

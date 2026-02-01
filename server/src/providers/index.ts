@@ -36,6 +36,7 @@ export interface ProviderConfig {
   ttsModel?: string;
   sttModel?: string;
   sttSilenceDurationMs?: number;
+  sttLanguage?: string;  // ISO 639-1 code (e.g., 'en', 'nl') or undefined for auto-detect
 }
 
 export function loadProviderConfig(): ProviderConfig {
@@ -57,6 +58,7 @@ export function loadProviderConfig(): ProviderConfig {
     ttsModel: process.env.CALLME_TTS_MODEL || 'tts-1',
     sttModel: process.env.CALLME_STT_MODEL || 'gpt-4o-transcribe',
     sttSilenceDurationMs,
+    sttLanguage: process.env.CALLME_STT_LANGUAGE,  // undefined = auto-detect
   };
 }
 
@@ -94,6 +96,7 @@ export function createSTTProvider(config: ProviderConfig): RealtimeSTTProvider {
     apiKey: config.openaiApiKey,
     model: config.sttModel,
     silenceDurationMs: config.sttSilenceDurationMs,
+    language: config.sttLanguage,
   });
   return provider;
 }
